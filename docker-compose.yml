@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: moonveil
+      POSTGRES_USER: moonveil
+      POSTGRES_PASSWORD: change-me-before-use
+    ports: ["5432:5432"]
+    volumes: [moonveil-postgres:/var/lib/postgresql/data]
+    profiles: [postgres]
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: moonveil
+      MYSQL_USER: moonveil
+      MYSQL_PASSWORD: change-me-before-use
+      MYSQL_ROOT_PASSWORD: change-root-password-before-use
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports: ["3306:3306"]
+    volumes: [moonveil-mysql:/var/lib/mysql]
+    profiles: [mysql]
+volumes:
+  moonveil-postgres:
+  moonveil-mysql:

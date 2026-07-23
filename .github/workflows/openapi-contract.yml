@@ -1,0 +1,32 @@
+name: OpenAPI contract
+
+on:
+  pull_request:
+  push:
+
+jobs:
+  generated-client-is-current:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+      - name: Regenerate OpenAPI client and require a clean diff
+        shell: bash
+        run: |
+          PYTHONPATH=backend python backend/scripts/export_openapi.py
+          pnpm --dir frontend exec openapi-typescript ../backend/openapi.json -o src/api/generated.ts
+          git diff --exit-code -- backend/openapi.json frontend/src/api/generated.ts

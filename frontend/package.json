@@ -1,0 +1,17 @@
+{
+  "name": "moonveil-dev-ui",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "generate:openapi": "python ../backend/scripts/export_openapi.py",
+    "generate:api": "pnpm generate:openapi && openapi-typescript ../backend/openapi.json -o src/api/generated.ts",
+    "check:api": "pnpm generate:api && git diff --exit-code -- src/api/generated.ts",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.10.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}
