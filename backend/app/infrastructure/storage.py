@@ -92,6 +92,7 @@ def validate_media_content(content: bytes, mime_type: str) -> None:
         "image/jpeg": lambda value: value.startswith(b"\xff\xd8\xff"),
         "image/webp": lambda value: value.startswith(b"RIFF") and value[8:12] == b"WEBP",
         "video/mp4": lambda value: len(value) >= 12 and value[4:8] == b"ftyp",
+        "audio/wav": lambda value: len(value) >= 12 and value.startswith(b"RIFF") and value[8:12] == b"WAVE",
     }
     if mime_type not in signatures:
         raise ValueError("unsupported media MIME type")

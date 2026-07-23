@@ -8,14 +8,14 @@ import json
 import threading
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.application.services import ConflictError, NotFoundError, append_asset_version, get_or_404, request_fingerprint, seed_catalog, transition_job
 from app.application.canvas import blank_canvas, canvas_context, validate_canvas_document
-from app.application.director import create_plan
+from app.application.director import cancel_run, create_plan, retry_run, review_run, transition_run
 from app.application.model_router import recommend_models
 from app.application.model_parameters import validate_parameter_schema
 from app.domain.providers.secrets import SecretStoreError
@@ -25,6 +25,7 @@ from app.infrastructure.database import get_session
 from app.infrastructure.models import AgentRun, AgentStep, Asset, AssetRelation, AssetVersion, CanvasDocument, CanvasSnapshot, Character, CharacterLook, ContinuityReport, CostRecord, ExportJob, GenerationJob, GenerationResult, ModelDefinition, Project, PromptTemplate, PromptVersion, Prop, ProviderConnection, ProviderDefinition, Scene, Script, ScriptAssetCandidate, ScriptVersion, Shot, Timeline, TimelineTrack, TimelineClip, ToolCall
 from app.application.script_extraction import extract_candidates
 from app.application.continuity import check_shot_continuity, continuity_snapshot
+from app.application.backup import export_project_backup, import_project_backup
 from app.infrastructure.storage import validate_media_content
 from . import schemas as s
 
@@ -80,6 +81,23 @@ def patch_project(project_id: str, body: s.ProjectUpdate, session: Session = Dep
         for key, value in body.model_dump(exclude_none=True).items(): setattr(record, key, value)
         session.commit(); session.refresh(record); return record
     except Exception as exc: fail(exc)
+
+@router.get("/projects/{project_id}/backup")
+def download_project_backup(project_id: str, request: Request, session: Session = Depends(get_session)):
+    try:
+        payload = export_project_backup(session, request.app.state.storage, project_id)
+        return Response(content=payload, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="moonveil-{project_id[:8]}.zip"'})
+    except Exception as exc: fail(exc)
+
+@router.post("/backups/import", response_model=s.ProjectRead, status_code=201)
+async def upload_project_backup(request: Request, file: UploadFile = File(...), session: Session = Depends(get_session)):
+    try:
+        content = await file.read(100 * 1024 * 1024 + 1)
+        if len(content) > 100 * 1024 * 1024: raise DomainRuleError("backup upload exceeds the 100 MiB limit")
+        project = import_project_backup(session, request.app.state.storage, content)
+        session.commit(); session.refresh(project); return project
+    except Exception as exc:
+        session.rollback(); fail(exc)
 
 @router.post("/projects/{project_id}/characters", response_model=s.CharacterRead, status_code=201)
 def create_character(project_id: str, body: s.CharacterCreate, session: Session = Depends(get_session)):
@@ -310,6 +328,12 @@ def create_timeline_clip(track_id: str, body: s.TimelineClipCreate, session: Ses
         track = get_or_404(session, TimelineTrack, track_id); timeline = get_or_404(session, Timeline, track.timeline_id)
         version = get_or_404(session, AssetVersion, body.asset_version_id); asset = get_or_404(session, Asset, version.asset_id)
         if asset.project_id != timeline.project_id: raise DomainRuleError("timeline clip asset version must belong to timeline project")
+        if track.kind == "video" and not (version.mime_type.startswith("image/") or version.mime_type.startswith("video/")):
+            raise DomainRuleError("video tracks require an image or video asset version")
+        if track.kind == "audio" and not version.mime_type.startswith("audio/"):
+            raise DomainRuleError("audio tracks require an audio asset version")
+        if track.kind == "subtitle":
+            raise DomainRuleError("subtitle tracks do not accept binary asset clips")
         if body.out_seconds is not None and body.out_seconds <= body.in_seconds: raise DomainRuleError("clip out_seconds must be greater than in_seconds")
         clip = TimelineClip(track_id=track.id, **body.model_dump()); session.add(clip); session.commit(); session.refresh(clip); return clip
     except Exception as exc: fail(exc)
@@ -476,12 +500,34 @@ def create_director_run(body: s.DirectorPlanRequest, session: Session = Depends(
 def list_director_runs(project_id: str, session: Session = Depends(get_session)):
     try: get_or_404(session, Project, project_id); return session.scalars(select(AgentRun).where(AgentRun.project_id == project_id).order_by(AgentRun.created_at.desc())).all()
     except Exception as exc: fail(exc)
+@router.get("/director/runs/{run_id}", response_model=s.AgentRunRead)
+def get_director_run(run_id: str, session: Session = Depends(get_session)):
+    try: return get_or_404(session, AgentRun, run_id)
+    except Exception as exc: fail(exc)
 @router.get("/director/runs/{run_id}/steps", response_model=list[s.AgentStepRead])
 def list_director_steps(run_id: str, session: Session = Depends(get_session)):
     get_or_404(session, AgentRun, run_id); return session.scalars(select(AgentStep).where(AgentStep.agent_run_id == run_id).order_by(AgentStep.sequence_number)).all()
 @router.get("/director/runs/{run_id}/tool-calls", response_model=list[s.ToolCallRead])
 def list_director_tools(run_id: str, session: Session = Depends(get_session)):
     steps = session.scalars(select(AgentStep.id).where(AgentStep.agent_run_id == run_id)).all(); return session.scalars(select(ToolCall).where(ToolCall.agent_step_id.in_(steps))).all()
+@router.post("/director/runs/{run_id}/review", response_model=s.AgentRunRead)
+def review_director_run(run_id: str, session: Session = Depends(get_session)):
+    try:
+        run = review_run(session, get_or_404(session, AgentRun, run_id))
+        session.commit(); session.refresh(run); return run
+    except Exception as exc: fail(exc)
+@router.post("/director/runs/{run_id}/cancel", response_model=s.AgentRunRead)
+def cancel_director_run(run_id: str, session: Session = Depends(get_session)):
+    try:
+        run = cancel_run(session, get_or_404(session, AgentRun, run_id))
+        session.commit(); session.refresh(run); return run
+    except Exception as exc: fail(exc)
+@router.post("/director/runs/{run_id}/retry", response_model=s.AgentRunRead, status_code=201)
+def retry_director_run(run_id: str, session: Session = Depends(get_session)):
+    try:
+        run = retry_run(session, get_or_404(session, AgentRun, run_id))
+        session.commit(); session.refresh(run); return run
+    except Exception as exc: fail(exc)
 @router.post("/assets/{asset_id}/versions", response_model=s.AssetVersionRead, status_code=201)
 def add_version(asset_id: str, body: s.AssetVersionCreate, request: Request, session: Session = Depends(get_session)):
     try:
@@ -729,6 +775,6 @@ def confirm_director_generation(run_id: str, body: s.DirectorConfirmRequest, req
             step.status = "submitted"
             call = session.scalar(select(ToolCall).where(ToolCall.agent_step_id == step.id))
             if call: call.status, call.output_payload = "succeeded", {"generation_job_id": job.id}
-        run.status, run.result_summary = "submitted", f"Generation job {job.id} submitted after explicit confirmation."
+        transition_run(run, "executing", f"Generation job {job.id} submitted after explicit confirmation.")
         session.commit(); session.refresh(job); return job
     except Exception as exc: fail(exc)

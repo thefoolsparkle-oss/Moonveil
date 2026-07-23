@@ -108,7 +108,7 @@ class FFmpegExporter:
             cursor = item.position_seconds + item.duration_seconds
         filters = [f"[{label}]setpts=PTS-STARTPTS,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1[v{index}]" for index, label in enumerate(labels)]
         filters.append("".join(f"[v{index}]" for index in range(len(labels))) + f"concat=n={len(labels)}:v=1:a=0[outv]")
-        command.extend(["-filter_complex", ";".join(filters), "-map", "[outv]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path)])
+        command.extend(["-filter_complex", ";".join(filters), "-map", "[outv]", "-t", f"{cursor:.6f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path)])
         return ExportPlan(inputs, command, runtime)
 
     def preflight(self, session, job: ExportJob) -> dict:
