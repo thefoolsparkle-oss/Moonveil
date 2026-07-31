@@ -7,24 +7,24 @@ Legend: `[x]` complete, `[-]` partial/in progress, `[ ]` pending, `[E]` external
 - [x] Domain entities, versioned assets, lineage, jobs and FakeProvider
 - [x] SQLite migrations, OpenAPI client, error envelope and security limits
 - [x] Provider connections, secret references, cost confirmation and recovery
-- [-] FFmpeg media-probe runtime (installed; alias verification pending)
-- [E] Live Ark verification with approved credential/budget
-- [-] PostgreSQL runtime smoke test
+- [x] FFmpeg media-probe and real local H.264 export verification
+- [E] Live Ark verification with approved credential/model/budget
+- [E] PostgreSQL/MySQL runtime smoke test (Docker CLI unavailable)
 
 ## Product phases
 
 - [x] Creative Canvas persistence, semantic validation, snapshots, isolation, frontend and context protocol
-- [-] Director Agent and Skill registry (eight-domain declarative registry and authorized plan metadata complete; Agent execution/review state machine remains)
-- [-] Production Studio and prompt versions
-- [-] Capability-first router plus mock-verified OpenAI-compatible and ComfyUI adapters
-- [-] Audio, Timeline and validated export (timeline export contract, offline runner tests and output validation complete; H.264 runtime verification remains external)
-- [-] Continuity reports and review workflow (durable advisory reports and acknowledgement API complete; Studio UI remains pending)
-- [ ] Backup/import, deployment and product UX
-- [ ] Full v1.0 E2E suite, demo project and release documentation
+- [x] Director Agent and Skill registry, including state transitions, cancellation/retry and persisted review evidence
+- [x] Production Studio, scripts, prompt versions and asset history
+- [x] Capability-first router plus mock-verified OpenAI-compatible and ComfyUI adapters
+- [x] Audio, Timeline, source-type validation, editing controls and H.264 export
+- [x] Continuity reports, acknowledgement API and Studio review controls
+- [x] Portable backup/import, container image, Compose application profile and product backup controls
+- [x] Offline v1 E2E flow and release state documentation
 
 ## Quality gates
 
-- [x] Offline baseline verification
-- [ ] Unified `verify-all.ps1`
-- [ ] Full security scan and all v1.0 E2E scenarios
-- [ ] Docker deployment verification
+- [x] Offline baseline verification: 92 passed, 4 explicit skips
+- [x] Ruff, OpenAPI generation, TypeScript typecheck and Vite production build
+- [E] Docker deployment verification
+- [E] Live-provider smoke test

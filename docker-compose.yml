@@ -1,4 +1,12 @@
 services:
+  app:
+    build: ./backend
+    environment:
+      MOONVEIL_DATABASE_URL: ${MOONVEIL_DATABASE_URL:-sqlite:///data/moonveil.db}
+      MOONVEIL_ENABLE_REAL_PROVIDERS: "false"
+    ports: ["8000:8000"]
+    volumes: [moonveil-app-data:/app/data]
+    profiles: [app]
   postgres:
     image: postgres:16-alpine
     environment:
@@ -20,5 +28,6 @@ services:
     volumes: [moonveil-mysql:/var/lib/mysql]
     profiles: [mysql]
 volumes:
+  moonveil-app-data:
   moonveil-postgres:
   moonveil-mysql:

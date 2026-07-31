@@ -16,7 +16,6 @@
 
 ## H.264-capable FFmpeg runtime for release export
 
-- **Why:** The installed LGPL FFmpeg supplies `ffprobe` and native MPEG-4 encoding, but its build disables `libx264`.
-- **User action:** Before release export validation, install or configure an approved H.264-capable FFmpeg build and set `MOONVEIL_FFPROBE_PATH`/runtime PATH as appropriate.
-- **Without it:** Real video probing works, but H.264 export cannot be claimed as verified.
-- **Can the project continue?** Yes.
+- **Current configuration:** The local Gyan Full FFmpeg 8.1.2 build provides `libx264` and is resolved by `scripts/start_local_server.ps1` without altering the system PATH.
+- **User action:** Start the server through that script, or set both `MOONVEIL_FFMPEG_PATH` and `MOONVEIL_FFPROBE_PATH` for a custom runtime.
+- **Verification complete:** A valid local source clip was exported through `ExportRunner` on 2026-07-23; the persisted output was verified as H.264 with ffprobe.

@@ -1,7 +1,6 @@
 # Next action
 
-- **Current point:** Timeline export/preflight/status and continuity-report/acknowledgement controls are available through a dedicated Studio frontend module. The Skill Registry now validates the eight domain packages and Director plans persist required Skill/tool/capability metadata.
-- **Last command:** Backend targeted Skill/Director tests; backend full test suite and Ruff; migrate a clean SQLite database to `0013_continuity_reports`; regenerate OpenAPI client types; TypeScript typecheck; Vite production build.
-- **Result:** targeted Skill/Director verification passed; backend verification passed (85 passed, 2 skipped); Ruff, generated client types, TypeScript, and Vite build passed.
-- **Next implementation:** In `backend/app/application/director.py`, add explicit AgentRun state transitions (`planning` through terminal states), cancellation/retry, and a reviewer that records GenerationJob outcomes in the existing AgentStep/ToolCall records. Keep all job creation through `create_job` and the existing confirmation policy.
-- **Known risks:** The installed FFmpeg build lacks `libx264`, so exports remain correctly blocked until an approved H.264-capable runtime is configured. ComfyUI loopback output URLs require an explicit trusted-local media policy before local generation output can be persisted; the current safe downloader deliberately rejects loopback URLs.
+- **Current point:** v1 local work is closed: Director runs have durable transitions, review, cancellation and retry; audio/TTS, timeline editing, portable backup/import and H.264 Timeline export are available.
+- **Last verification:** Backend suite from `backend/`: 92 passed, 4 explicitly skipped. Ruff passed using a writable external cache. OpenAPI types were regenerated; TypeScript and Vite production build passed. A real local FFmpeg Timeline export produced an `h264` MP4 and ffprobe validated it.
+- **Next external work:** Configure a bounded Ark connection and run `backend/tests/live/test_ark_live.py` only with its explicit environment guards. Then run the Compose application profile once Docker Desktop is available.
+- **Known external risks:** No Ark credential/model/budget has been supplied, so no paid provider request has been sent. Docker CLI is not installed in this workspace, so PostgreSQL/MySQL and container runtime smoke tests remain unexecuted.

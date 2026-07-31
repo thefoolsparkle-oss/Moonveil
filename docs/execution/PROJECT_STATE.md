@@ -1,14 +1,11 @@
 # Moonveil project state
 
-- **Current phase:** Phase 7/8 timeline export and continuity review
-- **Completed:** Phase 1 audit and licensing; Phase 2/2.5 durable domain/API/FakeProvider; Phase 3A provider connections, SecretStore, Ark adapter, safe downloader, media-probe boundary, costs and confirmation.
-- **In progress:** Timeline/editor and continuity-review UI integration.
-- **Latest completed:** Durable FFmpeg export jobs now validate a timeline before queueing, invoke FFmpeg without a shell, validate output through `ffprobe`, and persist each successful output as a new AssetVersion. Advisory continuity checks now produce immutable review artifacts and can be acknowledged without changing Shot selections. The declarative Skill Registry now loads all eight domains and lets Director plans record only authorized tools and required capabilities.
-- **Database runtime:** SQLite remains default; PostgreSQL and MySQL 8 (`mysql+pymysql`) are now documented, dependency-backed and URL-validated. Neither external server has been connected in this workspace.
-- **Next task:** Complete `backend/app/application/director.py` with durable state transitions, cancellation/retry and tool-result review, then surface the existing Director history in the Studio UI.
-- **Latest verification:** 2026-07-23 backend full suite: 85 passed, 2 skipped, 1 Starlette TestClient deprecation warning; Ruff passed. OpenAPI types were regenerated, and frontend TypeScript plus Vite production build passed. No live provider call occurred.
-- **Alembic head:** `0013_continuity_reports`; migration chain was verified on a clean SQLite database on 2026-07-23. The existing development database could not be migrated in this session because it is read-only.
-- **Tests:** 89 passed, 2 intentionally skipped runtime/live checks.
-- **Unresolved issues:** no live Ark credentials/configuration; PostgreSQL compose has not been run; the installed LGPL FFmpeg lacks `libx264`, so MP4/H.264 export needs a compatible encoder runtime.
-- **External blockers:** none for current non-live work.
+- **Current phase:** v1 local implementation complete; external deployment/provider gates remain.
+- **Completed:** Durable domain/API/FakeProvider; configurable provider security boundary; Canvas; governed Skills and the Director state machine; scripts, assets, Studio, continuity review; TTS/audio Timeline; FFmpeg export; portable backup/import; Dockerfile and Compose profiles.
+- **Director:** Runs transition through `planning`, `awaiting_confirmation`, `executing`, `reviewing`, and terminal states. Cancellation propagates to eligible jobs, retry creates a linked new run, and review records GenerationJob outcomes as AgentStep/ToolCall evidence.
+- **Audio/editing:** Fake TTS yields WAV assets, the UI offers an audio preview, and Timeline audio/video track source types are enforced server-side.
+- **Backup:** Download/import creates a ZIP with authoring data, referenced media and Timeline state. Restore always creates a new project and deliberately excludes credentials, connection configuration and transient jobs.
+- **Runtime:** SQLite is default. PostgreSQL and MySQL 8 (`mysql+pymysql`) are documented and URL-validated but have not been connected locally. Gyan Full FFmpeg 8.1.2 is resolved by `scripts/start_local_server.ps1`; real local Timeline export was run and ffprobe reported H.264.
+- **Latest verification:** 2026-07-23 backend suite from `backend/`: 92 passed, 4 explicit skips; Ruff passed. OpenAPI/client types were regenerated, TypeScript typecheck and Vite production build passed. Two real local FFmpeg runtime tests passed.
+- **External blockers:** Ark live execution requires an approved credential, model and cost budget. Docker CLI is unavailable, so Compose and external database runtime smoke tests are deferred.
 - **Last updated:** 2026-07-23
