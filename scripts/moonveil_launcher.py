@@ -1,6 +1,7 @@
 """Windows one-click launcher for a local Moonveil workspace."""
 from __future__ import annotations
 
+import http.client
 import subprocess
 import sys
 import time
@@ -11,7 +12,8 @@ from pathlib import Path
 from ctypes import windll
 
 
-URL = "http://127.0.0.1:8000"
+API_URL = "http://127.0.0.1:8000"
+UI_URL = f"{API_URL}/ui/"
 
 
 def repo_root() -> Path:
@@ -22,9 +24,12 @@ def repo_root() -> Path:
 
 def ready() -> bool:
     try:
-        with urllib.request.urlopen(f"{URL}/health", timeout=1) as response:  # noqa: S310 - fixed loopback URL
+        with urllib.request.urlopen(f"{API_URL}/health", timeout=1) as response:  # noqa: S310 - fixed loopback URL
             return response.status == 200
-    except (urllib.error.URLError, TimeoutError):
+    # Uvicorn's reloader can accept and close a loopback connection while it is
+    # replacing the worker. That is a transient "not ready" state, not a
+    # launcher failure.
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
         return False
 
 
@@ -52,7 +57,7 @@ def main() -> int:
         else:
             message("Moonveil did not start within 30 seconds. Run scripts/start_local_server.ps1 in PowerShell to see the error details.")
             return 1
-    webbrowser.open(URL)
+    webbrowser.open(UI_URL)
     return 0
 
 

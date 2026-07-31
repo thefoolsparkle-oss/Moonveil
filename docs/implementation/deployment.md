@@ -37,7 +37,8 @@ state. The web UI exposes the same download and restore controls.
 ## Windows one-click launcher
 
 Double-click `Moonveil.exe` in the repository root to start the local API and
-open `http://127.0.0.1:8000` in the default browser. Keep the executable next
+open `http://127.0.0.1:8000/ui/` in the default browser. The root URL redirects
+there as well. Keep the executable next
 to the `backend/` and `scripts/` folders; it is a launcher rather than a
 standalone packaged server. Rebuild it after launcher changes with
 `scripts/build_exe.ps1`.

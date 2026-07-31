@@ -4,10 +4,11 @@ import time
 import uuid
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
@@ -59,6 +60,13 @@ def create_app(session_factory=SessionLocal, storage_root=None, *, secret_store=
     app.dependency_overrides[get_session] = scoped_session
     app.include_router(router)
     app.mount("/media", StaticFiles(directory=storage.root), name="media")
+    frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    if frontend_dist.is_dir():
+        @app.get("/", include_in_schema=False)
+        def frontend_redirect():
+            return RedirectResponse("/ui/")
+
+        app.mount("/ui", StaticFiles(directory=frontend_dist, html=True), name="frontend")
 
     @app.middleware("http")
     async def request_logging(request: Request, call_next):
